@@ -466,6 +466,9 @@ config_setvm(struct privsep *ps, struct vmd_vm *vm, uint32_t peerid, uid_t uid,
 		/* non-default rdomain (requires VMIFF_RDOMAIN below) */
 		vif->vif_rdomain = vmc->vmc_ifrdomain[i];
 
+		/* protected domains (bitmask, see bridge(4)) */
+		vif->vif_protected = vmc->vmc_ifprotected[i];
+
 		/* Set the interface status */
 		vif->vif_flags =
 		    vmc->vmc_ifflags[i] & (VMIFF_UP|VMIFF_OPTMASK);

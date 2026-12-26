@@ -124,7 +124,7 @@ typedef struct {
 %token	FORMAT GROUP
 %token	INET6 INSTANCE INTERFACE LLADDR LOCAL LOCKED MEMORY NET NIFS OWNER
 %token	PATH PREFIX RDOMAIN SIZE SOCKET SWITCH UP VM VMID STAGGERED START
-%token  PARALLEL DELAY SEV SEVES
+%token  PARALLEL DELAY SEV SEVES PROTECTED
 %token	<v.number>	NUMBER
 %token	<v.string>	STRING
 %type	<v.lladdr>	lladdr
@@ -733,6 +733,13 @@ iface_opts	: SWITCH string			{
 				vmc.vmc_ifflags[vmc_nnics] |= VMIFF_LOCKED;
 			memcpy(vmc.vmc_macs[vmc_nnics], $3, ETHER_ADDR_LEN);
 		}
+		| PROTECTED NUMBER		{
+			if ($2 < 1 || $2 > 31) {
+				yyerror("invalid protected domain: %lld", $2);
+				YYERROR;
+			}
+			vmc.vmc_ifprotected[vmc_nnics] |= 1U << ($2 - 1);
+		}
 		| RDOMAIN NUMBER		{
 			if ($2 < 0 || $2 > RT_TABLEID_MAX) {
 				yyerror("invalid rdomain: %lld", $2);
@@ -886,6 +893,7 @@ lookup(char *s)
 		{ "parallel",		PARALLEL },
 		{ "path",		PATH },
 		{ "prefix",		PREFIX },
+		{ "protected",		PROTECTED },
 		{ "rdomain",		RDOMAIN },
 		{ "sev",		SEV },
 		{ "seves",		SEVES },

@@ -1369,6 +1369,7 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 		memcpy(vmc->vmc_macs[i], vmc_parent->vmc_macs[i],
 		    sizeof(vmc->vmc_macs[i]));
 		vmc->vmc_ifrdomain[i] = vmc_parent->vmc_ifrdomain[i];
+		vmc->vmc_ifprotected[i] = vmc_parent->vmc_ifprotected[i];
 		vmc->vmc_nnics++;
 	}
 	for (i = 0; i < vmc->vmc_nnics; i++) {

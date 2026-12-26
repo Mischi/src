@@ -263,6 +263,27 @@ If the
 keyword is specified,
 .Xr vmd 8
 drops packets from the VM with altered source addresses.
+.It Ic protected Ar domain
+Put the interface in the protected
+.Ar domain ,
+a number between 1 and 31.
+An interface in a protected domain cannot forward traffic to any other
+interface in the same domain.
+This option can be specified more than once to put the interface in
+several domains.
+Interfaces do not belong to any protected domain by default.
+.Pp
+The protected domains are applied to the interface once it is attached to
+the
+.Xr bridge 4
+or
+.Xr veb 4
+interface of its
+.Ic switch ,
+as with
+.Xr ifconfig 8
+.Cm protected .
+They are ignored if the interface is not attached to a switch.
 .It Cm rdomain Ar rdomainid
 Attach the interface to the routing domain with the specified
 .Ar rdomainid .
@@ -360,6 +381,9 @@ except for exclusive options such as
 .Ic interface lladdr ,
 or
 .Ic interface Ar name .
+Interfaces inherited from the parent also inherit its
+.Ic protected
+domains.
 The configuration options are identical to the
 .Sx VM configuration ,
 but restricted to the allowed instance options.

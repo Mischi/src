@@ -140,6 +140,7 @@ enum imsg_type {
 	IMSG_VMDOP_PRIV_IFADDR,
 	IMSG_VMDOP_PRIV_IFADDR6,
 	IMSG_VMDOP_PRIV_IFRDOMAIN,
+	IMSG_VMDOP_PRIV_IFPROTECT,
 	IMSG_VMDOP_PRIV_GET_ADDR,
 	IMSG_VMDOP_PRIV_GET_ADDR_RESPONSE,
 	IMSG_VMDOP_VM_SHUTDOWN,
@@ -266,6 +267,7 @@ struct vmop_create_params {
 	char			 vmc_ifswitch[VM_MAX_NICS_PER_VM][VM_NAME_MAX];
 	char			 vmc_ifgroup[VM_MAX_NICS_PER_VM][IF_NAMESIZE];
 	unsigned int		 vmc_ifrdomain[VM_MAX_NICS_PER_VM];
+	uint32_t		 vmc_ifprotected[VM_MAX_NICS_PER_VM];
 	uint8_t			 vmc_macs[VM_MAX_NICS_PER_VM][6];
 	unsigned int		 vmc_ifflags[VM_MAX_NICS_PER_VM];
 #define VMIFF_UP		0x01
@@ -286,6 +288,7 @@ struct vmd_if {
 	char			*vif_group;
 	int			 vif_fd;
 	unsigned int		 vif_rdomain;
+	uint32_t		 vif_protected;
 	unsigned int		 vif_flags;
 	TAILQ_ENTRY(vmd_if)	 vif_entry;
 };

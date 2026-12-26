@@ -96,6 +96,7 @@ priv_dispatch_parent(int fd, struct privsep_proc *p, struct imsg *imsg)
 	switch (imsg_type) {
 	case IMSG_VMDOP_PRIV_IFDESCR:
 	case IMSG_VMDOP_PRIV_IFRDOMAIN:
+	case IMSG_VMDOP_PRIV_IFPROTECT:
 	case IMSG_VMDOP_PRIV_IFEXISTS:
 	case IMSG_VMDOP_PRIV_IFADD:
 	case IMSG_VMDOP_PRIV_IFUP:
@@ -146,6 +147,26 @@ priv_dispatch_parent(int fd, struct privsep_proc *p, struct imsg *imsg)
 		if (ioctl(env->vmd_sock_fd, SIOCBRDGADD, &ifbr) == -1 &&
 		    errno != EEXIST)
 			log_warn("SIOCBRDGADD");
+		break;
+	case IMSG_VMDOP_PRIV_IFPROTECT:
+		if (priv_getiftype(vfr.vfr_value, type, NULL) == -1 ||
+		    strcmp(type, "tap") != 0)
+			fatalx("%s: rejected to protect interface: %s",
+			    __func__, vfr.vfr_value);
+
+		/* Only the domains 1 to 31 are valid */
+		if (vfr.vfr_id & 0x80000000)
+			fatalx("%s: invalid protected domains", __func__);
+
+		/* Set the protected domains of the bridge member */
+		memset(&ifbr, 0, sizeof(ifbr));
+		strlcpy(ifbr.ifbr_name, vfr.vfr_name,
+		    sizeof(ifbr.ifbr_name));
+		strlcpy(ifbr.ifbr_ifsname, vfr.vfr_value,
+		    sizeof(ifbr.ifbr_ifsname));
+		ifbr.ifbr_protected = vfr.vfr_id;
+		if (ioctl(env->vmd_sock_fd, SIOCBRDGSIFPROT, &ifbr) == -1)
+			log_warn("SIOCBRDGSIFPROT");
 		break;
 	case IMSG_VMDOP_PRIV_IFEXISTS:
 		/* Determine if bridge exists */
@@ -315,6 +336,7 @@ priv_validgroup(const char *name)
  * - check if rdomain is set on interface and switch
  *   - if interface only or both, use interface rdomain
  *   - if switch only, use switch rdomain
+ * - if the interface is attached to a switch, set its protected domains
  * - check if group is set on interface and switch
  *   - if interface, add it
  *   - if switch, add it
@@ -381,6 +403,20 @@ vm_priv_ifconfig(struct privsep *ps, struct vmd_vm *vm)
 			proc_compose(ps, PROC_PRIV, IMSG_VMDOP_PRIV_IFADD,
 			    &vfbr, sizeof(vfbr));
 
+			/* Protected domains need the interface as member */
+			if (vif->vif_protected != 0) {
+				vfbr.vfr_id = vif->vif_protected;
+
+				log_debug("%s: switch \"%s\" interface %s"
+				    " member %s protected 0x%x", __func__,
+				    vsw->sw_name, vfbr.vfr_name,
+				    vfbr.vfr_value, vfbr.vfr_id);
+
+				proc_compose(ps, PROC_PRIV,
+				    IMSG_VMDOP_PRIV_IFPROTECT,
+				    &vfbr, sizeof(vfbr));
+			}
+
 			/* Check rdomain properties */
 			if (vif->vif_flags & VMIFF_RDOMAIN)
 				vfr.vfr_id = vif->vif_rdomain;
@@ -388,6 +424,10 @@ vm_priv_ifconfig(struct privsep *ps, struct vmd_vm *vm)
 				vfr.vfr_id = vsw->sw_rdomain;
 		} else {
 			/* No switch to attach case */
+			if (vif->vif_protected != 0)
+				log_warnx("%s: interface %s is not attached"
+				    " to a switch, ignoring protected domains",
+				    __func__, vif->vif_name);
 			if (vif->vif_flags & VMIFF_RDOMAIN)
 				vfr.vfr_id = vif->vif_rdomain;
 		}
