@@ -1366,8 +1366,13 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 		    sizeof(vmc->vmc_ifswitch[i]));
 		(void)strlcpy(vmc->vmc_ifgroup[i], vmc_parent->vmc_ifgroup[i],
 		    sizeof(vmc->vmc_ifgroup[i]));
-		memcpy(vmc->vmc_macs[i], vmc_parent->vmc_macs[i],
-		    sizeof(vmc->vmc_macs[i]));
+		/*
+		 * The lladdr is an exclusive option and is never inherited,
+		 * so clear it to have vm_register() randomize a new address
+		 * for each instance.
+		 */
+		memset(vmc->vmc_macs[i], 0, sizeof(vmc->vmc_macs[i]));
+
 		vmc->vmc_ifrdomain[i] = vmc_parent->vmc_ifrdomain[i];
 		vmc->vmc_nnics++;
 	}
