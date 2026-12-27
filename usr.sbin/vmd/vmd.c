@@ -1380,8 +1380,8 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 		for (j = 0; j < vmc_parent->vmc_nnics; j++) {
 			if (memcmp(zero_mac, vmc->vmc_macs[i],
 			    sizeof(vmc->vmc_macs[i])) != 0 &&
-			    memcmp(vmc_parent->vmc_macs[i], vmc->vmc_macs[i],
-			    sizeof(vmc->vmc_macs[i])) != 0) {
+			    memcmp(vmc_parent->vmc_macs[j], vmc->vmc_macs[i],
+			    sizeof(vmc->vmc_macs[i])) == 0) {
 				log_warnx("vm \"%s\" lladdr cannot be reused",
 				    name);
 				return (EBUSY);
