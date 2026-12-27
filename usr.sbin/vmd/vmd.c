@@ -1347,9 +1347,8 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 	}
 
 	/* interfaces */
-	if (vmc->vmc_nnics > 0 &&
-	    vm_checkinsflag(vmc_parent, VMOP_CREATE_NETWORK, uid) != 0 &&
-	    vmc->vmc_nnics != vmc_parent->vmc_nnics) {
+	if (vm_checkinsflag(vmc_parent, VMOP_CREATE_NETWORK, uid) != 0 &&
+	    vmc->vmc_nnics) {
 		log_warnx("vm \"%s\" no permission to set interfaces", name);
 		return (EPERM);
 	}
