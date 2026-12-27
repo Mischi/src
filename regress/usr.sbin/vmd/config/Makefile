@@ -3,7 +3,7 @@
 VMD ?= /usr/sbin/vmd
 
 VMD_PASS=boot-keyword memory-round memory-just-enough cdrom-keyword \
-	 format-keyword
+	 format-keyword instance-lladdr
 VMD_FAIL=kernel-keyword too-few-ram too-many-ifs too-many-disks \
 	 switch-no-interface switch-no-add bad-format missing-format
 

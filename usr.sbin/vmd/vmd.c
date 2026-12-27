@@ -1352,6 +1352,26 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 		log_warnx("vm \"%s\" no permission to set interfaces", name);
 		return (EPERM);
 	}
+
+	/* lladdr, set on new or inherited interfaces */
+	for (i = 0; i < VM_MAX_NICS_PER_VM; i++) {
+		if (memcmp(zero_mac, vmc->vmc_macs[i],
+		    sizeof(vmc->vmc_macs[i])) == 0)
+			continue;
+		if (vm_checkinsflag(vmc_parent, VMOP_CREATE_LLADDR, uid) != 0) {
+			log_warnx("vm \"%s\" no permission to set lladdr", name);
+			return (EPERM);
+		}
+		if (i >= vmc->vmc_nnics && i >= vmc_parent->vmc_nnics) {
+			log_warnx("vm \"%s\" no interface for lladdr", name);
+			return (EINVAL);
+		}
+		if (ETHER_IS_MULTICAST(vmc->vmc_macs[i])) {
+			log_warnx("vm \"%s\" lladdr is multicast", name);
+			return (EINVAL);
+		}
+	}
+
 	for (i = 0; i < vmc_parent->vmc_nnics; i++) {
 		/* Interface got overwritten */
 		if (i < vmc->vmc_nnics)
@@ -1366,12 +1386,10 @@ vm_instance(struct privsep *ps, struct vmd_vm **vm_parent,
 		(void)strlcpy(vmc->vmc_ifgroup[i], vmc_parent->vmc_ifgroup[i],
 		    sizeof(vmc->vmc_ifgroup[i]));
 		/*
-		 * The lladdr is an exclusive option and is never inherited,
-		 * so clear it to have vm_register() randomize a new address
-		 * for each instance.
+		 * The lladdr is an exclusive option and is never inherited.
+		 * Keep a requested address, or leave it zero to have
+		 * vm_register() randomize a new one for each instance.
 		 */
-		memset(vmc->vmc_macs[i], 0, sizeof(vmc->vmc_macs[i]));
-
 		vmc->vmc_ifrdomain[i] = vmc_parent->vmc_ifrdomain[i];
 		vmc->vmc_nnics++;
 	}

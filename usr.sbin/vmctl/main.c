@@ -78,8 +78,8 @@ struct ctl_command ctl_commands[] = {
 	{ "show",	CMD_STATUS,	ctl_status,	"[id]" },
 	{ "start",	CMD_START,	ctl_start,
 	    "[-cL] [-B device] [-b path] [-d disk] [-i count]\n"
-	    "\t\t[-m size] [-n switch] [-p count] [-r path] [-t name] "
-	    "id | name",	1},
+	    "\t\t[-l lladdr] [-m size] [-n switch] [-p count] [-r path]\n"
+	    "\t\t[-t name] id | name",	1},
 	{ "status",	CMD_STATUS,	ctl_status,	"[-r] [id]" },
 	{ "stop",	CMD_STOP,	ctl_stop,	"[-fw] [id | -a]" },
 	{ "unpause",	CMD_UNPAUSE,	ctl_unpause,	"id" },
@@ -216,7 +216,8 @@ vmmaction(struct parse_result *res)
 	case CMD_START:
 		ret = vm_start(res->id, res->name, res->size, res->ncpus,
 		    res->nifs,
-		    res->nets, res->ndisks, res->disks, res->disktypes,
+		    res->nets, res->nmacs, res->macs,
+		    res->ndisks, res->disks, res->disktypes,
 		    res->path, res->isopath, res->instance, res->bootdevice);
 		if (ret) {
 			errno = ret;
@@ -384,6 +385,26 @@ parse_network(struct parse_result *res, char *word)
 	nets[res->nnets] = s;
 	res->nets = nets;
 	res->nnets++;
+
+	return (0);
+}
+
+int
+parse_lladdr(struct parse_result *res, char *word)
+{
+	struct ether_addr	*ea;
+	const uint8_t		 zero[ETHER_ADDR_LEN] = { 0 };
+
+	if (res->nmacs >= VM_MAX_NICS_PER_VM) {
+		warnx("too many link layer addresses");
+		return (-1);
+	}
+	/* vmd(8) treats the zero address as a request for a random one */
+	if ((ea = ether_aton(word)) == NULL ||
+	    memcmp(ea->ether_addr_octet, zero, sizeof(zero)) == 0 ||
+	    ETHER_IS_MULTICAST(ea->ether_addr_octet))
+		return (-1);
+	res->macs[res->nmacs++] = *ea;
 
 	return (0);
 }
@@ -826,7 +847,7 @@ ctl_start(struct parse_result *res, int argc, char *argv[])
 	if (pledge("stdio rpath exec unix getpw unveil sendfd", NULL) == -1)
 		err(1, "pledge");
 
-	while ((ch = getopt(argc, argv, "b:B:cd:i:Lm:n:p:r:t:")) != -1) {
+	while ((ch = getopt(argc, argv, "b:B:cd:i:Ll:m:n:p:r:t:")) != -1) {
 		switch (ch) {
 		case 'b':
 			if (res->path)
@@ -862,6 +883,10 @@ ctl_start(struct parse_result *res, int argc, char *argv[])
 		case 'L':
 			if (parse_network(res, ".") != 0)
 				errx(1, "invalid network: %s", optarg);
+			break;
+		case 'l':
+			if (parse_lladdr(res, optarg) != 0)
+				errx(1, "invalid lladdr: %s", optarg);
 			break;
 		case 'm':
 			if (res->size)

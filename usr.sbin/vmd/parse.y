@@ -598,6 +598,7 @@ instance_flags	: BOOT		{ vmc.vmc_insflags |= VMOP_CREATE_KERNEL; }
 		| DISK		{ vmc.vmc_insflags |= VMOP_CREATE_DISK; }
 		| CDROM		{ vmc.vmc_insflags |= VMOP_CREATE_CDROM; }
 		| INSTANCE	{ vmc.vmc_insflags |= VMOP_CREATE_INSTANCE; }
+		| LLADDR	{ vmc.vmc_insflags |= VMOP_CREATE_LLADDR; }
 		| OWNER owner_id {
 			vmc.vmc_insowner.uid = $2.uid;
 			vmc.vmc_insowner.gid = $2.gid;

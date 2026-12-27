@@ -140,6 +140,7 @@ command.
 .Op Fl b Ar path
 .Op Fl d Ar disk
 .Op Fl i Ar count
+.Op Fl l Ar lladdr
 .Op Fl m Ar size
 .Op Fl n Ar switch
 .Op Fl p Ar count
@@ -204,6 +205,19 @@ below for more information on how addresses are calculated and assigned when
 using the
 .Fl L
 option.
+.It Fl l Ar lladdr
+Set the link layer address (MAC address) of a network interface
+of a newly created VM or VM instance.
+May be specified multiple times;
+the addresses are assigned to the interfaces in order.
+Interfaces without an address are assigned a random one.
+An instance keeps the other interface settings of its template,
+including
+.Ic locked .
+Non-root users need the
+.Ic lladdr
+instance permission, see
+.Xr vm.conf 5 .
 .It Fl m Ar size
 Memory
 .Ar size

@@ -394,6 +394,12 @@ allowed to reuse disks from the parent VM.
 Allow user to create additional instances from the instances.
 .It Ic interface
 Allow user to change network interface settings.
+.It Ic lladdr
+Allow user to choose the link layer addresses of the network interfaces.
+It cannot be an address of the parent VM.
+Without
+.Ic locked
+on an interface, the guest can change its address at any time.
 .It Ic memory
 Allow user to configure the memory size.
 .It Ic owner Ar user Ns Op : Ns Ar group

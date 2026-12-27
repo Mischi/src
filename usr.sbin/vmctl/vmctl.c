@@ -61,6 +61,8 @@ struct imsgbuf *ibuf;
  *  ncpus: number of virtual CPUs to create (0 selects the default)
  *  nnics: number of vionet network interfaces to create
  *  nics: switch names of the network interfaces to create
+ *  nmacs: number of link layer addresses
+ *  macs: link layer addresses, assigned to the interfaces in order
  *  ndisks: number of disk images
  *  disks: disk image file names
  *  kernel: kernel image to load
@@ -74,12 +76,14 @@ struct imsgbuf *ibuf;
 int
 vm_start(uint32_t start_id, const char *name, size_t memsize, size_t ncpus,
     int nnics,
-    char **nics, int ndisks, char **disks, enum vm_disk_fmt *disktypes,
-    char *kernel, char *iso, char *instance, unsigned int bootdevice)
+    char **nics, size_t nmacs, struct ether_addr *macs, int ndisks,
+    char **disks, enum vm_disk_fmt *disktypes, char *kernel, char *iso,
+    char *instance, unsigned int bootdevice)
 {
 	struct vmop_create_params vmc;
 	struct stat sb;
 	unsigned int flags = 0;
+	size_t j;
 	int i;
 	const char *s;
 
@@ -98,6 +102,8 @@ vm_start(uint32_t start_id, const char *name, size_t memsize, size_t ncpus,
 		flags |= VMOP_CREATE_CPU;
 	if (nnics)
 		flags |= VMOP_CREATE_NETWORK;
+	if (nmacs)
+		flags |= VMOP_CREATE_LLADDR;
 	if (ndisks)
 		flags |= VMOP_CREATE_DISK;
 	if (kernel)
@@ -121,6 +127,8 @@ vm_start(uint32_t start_id, const char *name, size_t memsize, size_t ncpus,
 			errx(1, "too many network interfaces");
 		if (kernel == NULL && nnics == 0)
 			warnx("starting without network interfaces");
+		if (nmacs > (size_t)nnics)
+			errx(1, "more link layer addresses than interfaces");
 	}
 
 	memset(&vmc, 0, sizeof(vmc));
@@ -159,6 +167,10 @@ vm_start(uint32_t start_id, const char *name, size_t memsize, size_t ncpus,
 				errx(1, "interface name too long");
 		}
 	}
+	/* An instance may set these on interfaces of its template */
+	for (j = 0; j < nmacs; j++)
+		memcpy(vmc.vmc_macs[j], macs[j].ether_addr_octet,
+		    sizeof(vmc.vmc_macs[j]));
 	if (name != NULL) {
 		/*
 		 * Allow VMs names with alphanumeric characters, dot, hyphen
